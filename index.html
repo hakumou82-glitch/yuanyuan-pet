@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>元元</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stage">
+    <div id="bubble" aria-live="polite">
+      <span id="bubbleText"></span>
+      <input id="bubbleInput" type="text" maxlength="80" placeholder="和元元说点什么…" spellcheck="false" autocomplete="off" />
+    </div>
+    <div id="hearts"></div>
+
+    <div id="petAnchor">
+      <div id="shadow"></div>
+      <div id="petSway">
+        <div id="petBody">
+          <div id="petHop">
+            <img id="petBase" src="assets/yuanyuan/idle.png" alt="元元" draggable="false" />
+            <img id="petLook" class="fx" alt="" draggable="false" />
+            <img id="petFx" class="fx" alt="" draggable="false" />
+            <video id="petAnim" class="fx pet-anim active" playsinline loop muted preload="auto"></video>
+            <div id="petZhuang" class="fx">
+              <img class="zz-img" src="assets/yuanyuan/zhongzizhuang.png" alt="" draggable="false" />
+              <img id="zzEarL" class="zz-img" src="assets/yuanyuan/zhongzizhuang.png" alt="" draggable="false" />
+              <img id="zzEarR" class="zz-img" src="assets/yuanyuan/zhongzizhuang.png" alt="" draggable="false" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sizeBar">
+      <span id="sizeLabel">100%</span>
+      <input id="sizeRange" type="range" min="70" max="130" step="1" value="100" aria-label="元元大小" />
+    </div>
+  </div>
+
+  <div id="menu" aria-hidden="true">
+    <button type="button" data-act="talk"><span>和元元聊聊</span><span class="toggle" id="talkToggle"><span class="toggle-track"><span class="toggle-thumb"></span></span></span></button>
+    <button type="button" data-act="dnd"><span>免打扰</span><span class="toggle" id="dndToggle"><span class="toggle-track"><span class="toggle-thumb"></span></span></span></button>
+    <button type="button" data-act="qigong"><span>自主练功</span><span class="toggle" id="qigongToggle"><span class="toggle-track"><span class="toggle-thumb"></span></span></span></button>
+    <button type="button" data-act="exercise" id="exerciseBtn"><span>活动活动</span><span class="caret">›</span></button>
+    <div id="exerciseSub" hidden>
+      <button type="button" data-act="kaihe"><span>拉气</span></button>
+      <button type="button" data-act="chenqi"><span>抻气</span></button>
+      <button type="button" data-act="zhuang"><span>站庄</span></button>
+    </div>
+    <button type="button" data-act="gaze"><span>眼神追踪</span><span class="toggle" id="gazeToggle"><span class="toggle-track"><span class="toggle-thumb"></span></span></span></button>
+    <button type="button" data-act="settings">设置…</button>
+    <button type="button" data-act="reset">回到右下角</button>
+    <button type="button" data-act="quit" class="danger">退出元元</button>
+  </div>
+
+  <script src="pet.js"></script>
+</body>
+</html>

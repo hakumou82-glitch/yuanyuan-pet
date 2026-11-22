@@ -1,0 +1,23 @@
+{
+  "name": "yuanyuan-pet",
+  "version": "1.0.0",
+  "description": "元元桌宠",
+  "productName": "元元桌宠",
+  "edition": "full",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:light": "electron .",
+    "build:win": "node node_modules/electron-builder/out/cli/cli.js --win nsis --config electron-builder.js --publish never",
+    "build:light": "node node_modules/electron-builder/out/cli/cli.js --win nsis --config electron-builder.light.js --publish never"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "ws": "^8.23.0"
+  }
+}

@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>元元设置</title>
+<style>
+  :root {
+    --blue: #7fb8e6;
+    --ink: #4b3a33;
+    --muted: #9a8f88;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 22px 24px 18px;
+    font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: #fdfbf9;
+    font-size: 13px;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .hint {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  [hidden] { display: none !important; }
+  .group {
+    padding: 13px 14px 2px;
+    margin-bottom: 15px;
+    border: 1px solid #e9e2dc;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .group h2 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  label {
+    display: block;
+    margin-bottom: 14px;
+  }
+  label > span {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  input[type="text"],
+  input[type="password"],
+  select,
+  textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #e3dcd6;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(127, 184, 230, 0.18);
+  }
+  textarea {
+    min-height: 92px;
+    resize: vertical;
+    line-height: 1.6;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+  }
+  .row > label {
+    flex: 1;
+  }
+  .switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border: 1px solid #e3dcd6;
+    border-radius: 9px;
+    background: #fff;
+    margin-bottom: 14px;
+  }
+  .switch input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--blue);
+  }
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  button {
+    padding: 9px 20px;
+    border-radius: 10px;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s;
+  }
+  button:active { transform: scale(0.97); }
+  #save {
+    background: var(--blue);
+    color: #fff;
+    font-weight: 600;
+  }
+  #save:hover { background: #6da8da; }
+  #close {
+    background: #f0ecea;
+    color: var(--ink);
+  }
+  #close:hover { background: #e7e2df; }
+  #status {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .path {
+    margin-top: 14px;
+    color: #b8b0aa;
+    font-size: 11px;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+  <h1>元元设置</h1>
+  <p class="hint">密钥只保存在本机；留空表示不修改已经保存的密钥。</p>
+  <p id="lightHint" class="hint" hidden>轻量版：填入 DeepSeek API Key 即可使用语音聊天——会话、朗读、语音识别共用这一个 Key。不填写时“和元元聊聊”为灰色，无法开启。密钥只保存在本机。</p>
+
+  <section class="group">
+    <h2>会话模型</h2>
+    <div class="row">
+      <label>
+        <span>厂商</span>
+        <select id="chatProvider"></select>
+      </label>
+      <label>
+        <span>模型</span>
+        <input id="chatModel" type="text" list="chatModels" placeholder="选择或输入模型名称" autocomplete="off" spellcheck="false" />
+        <datalist id="chatModels"></datalist>
+      </label>
+    </div>
+    <label>
+      <span id="chatKeyLabel">会话 API Key</span>
+      <input id="chatKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+    </label>
+  </section>
+
+  <section class="group">
+    <h2>语音生成模型</h2>
+    <div class="row">
+      <label>
+        <span>厂商</span>
+        <select id="ttsProvider">
+          <option value="minimax">MiniMax</option>
+          <option value="qwen">阿里千问</option>
+          <option value="baidu">百度智能云</option>
+          <option value="deepseek">DeepSeek</option>
+        </select>
+      </label>
+      <label>
+        <span>基础模型</span>
+        <select id="ttsModel"></select>
+      </label>
+    </div>
+    <label>
+      <span>女声</span>
+      <select id="voice"></select>
+    </label>
+    <label id="mmKeyWrap">
+      <span>MiniMax API Key</span>
+      <input id="mmKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+    </label>
+    <p id="qwenKeyNote" class="hint" hidden>使用上方阿里通义千问的 API Key，新用户有模型免费额度。</p>
+    <p id="deepseekKeyNote" class="hint" hidden>使用上方 DeepSeek 的 API Key，按字符计费（汉字算 2 个字符）。</p>
+    <div id="baiduKeyWrap" hidden>
+      <label>
+        <span>百度语音 API Key</span>
+        <input id="baiduApiKey" type="password" placeholder="已保存时留空则不修改" autocomplete="off" spellcheck="false" />
+      </label>
+      <label>
+        <span>百度语音 Secret Key</span>
+        <input id="baiduSecretKey" type="password" placeholder="已保存时留空则不修改" autocomplete="off" spellcheck="false" />
+      </label>
+    </div>
+    <label>
+      <span>语速</span>
+      <select id="speed">
+        <option value="0.9">慢一点</option>
+        <option value="1" selected>正常</option>
+        <option value="1.1">快一点</option>
+      </select>
+    </label>
+    <div class="switch">
+      <span>说话时朗读</span>
+      <input id="voiceOn" type="checkbox" />
+    </div>
+    <p id="ttsHint" class="hint">没有配置当前厂商的密钥时，只显示文字，不生成语音。</p>
+  </section>
+
+  <label>
+    <span>主动关心</span>
+    <select id="care">
+      <option value="quiet">安静（只出气泡，不发声）</option>
+      <option value="normal" selected>适中（久坐、深夜提醒会出声）</option>
+      <option value="lively">活泼（都带朗读）</option>
+    </select>
+  </label>
+
+  <label>
+    <span>人设</span>
+    <textarea id="persona" spellcheck="false"></textarea>
+  </label>
+
+  <footer>
+    <button id="save" type="button">保存</button>
+    <button id="close" type="button">关闭</button>
+    <span id="status"></span>
+  </footer>
+  <div class="path" id="path"></div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const fields = {
+    chatProvider: $('#chatProvider'),
+    chatModel: $('#chatModel'),
+    chatModels: $('#chatModels'),
+    chatKey: $('#chatKey'),
+    chatKeyLabel: $('#chatKeyLabel'),
+    ttsProvider: $('#ttsProvider'),
+    ttsModel: $('#ttsModel'),
+    mmKey: $('#mmKey'),
+    baiduApiKey: $('#baiduApiKey'),
+    baiduSecretKey: $('#baiduSecretKey'),
+    voice: $('#voice'),
+    speed: $('#speed'),
+    voiceOn: $('#voiceOn'),
+    care: $('#care'),
+    persona: $('#persona'),
+  };
+  let loaded = null;
+
+  const TTS_OPTIONS = {
+    minimax: {
+      models: [{ id: 'speech-02-hd', name: 'speech-02-hd' }],
+      voices: [
+        { id: 'female-shaonv', name: '少女音' },
+        { id: 'female-tianmei', name: '甜妹音' },
+        { id: 'female-yujie', name: '御姐音' },
+        { id: 'female-chengshu', name: '成熟女声' },
+      ],
+    },
+    qwen: {
+      models: [
+        { id: 'qwen3-tts-flash', name: 'qwen3-tts-flash' },
+        { id: 'qwen3-tts-plus', name: 'qwen3-tts-plus' },
+      ],
+      voices: [
+        { id: 'Cherry', name: '芊悦（亲切自然）' },
+        { id: 'Serena', name: '苏瑶（温柔）' },
+        { id: 'Chelsie', name: '千雪（二次元女友）' },
+        { id: 'Momo', name: '茉兔（撒娇搞怪）' },
+        { id: 'Vivian', name: '十三（可爱小暴躁）' },
+        { id: 'Maia', name: '四月（知性温柔）' },
+        { id: 'Nini', name: '邻家妹妹（软黏）' },
+        { id: 'Stella', name: '少女阿月（甜美）' },
+      ],
+    },
+    baidu: {
+      models: [{ id: 'basic', name: '短文本在线合成' }],
+      voices: [
+        { id: '0', name: '度小美（标准女声）' },
+        { id: '4', name: '度丫丫（可爱女声）' },
+      ],
+    },
+    deepseek: {
+      models: [{ id: 'tts', name: '语音合成（TTS）' }],
+      voices: [{ id: 'stella', name: '海星（女声）' }],
+    },
+  };
+
+  function currentChatProvider() {
+    return loaded.chatProviders.find((p) => p.id === fields.chatProvider.value) || loaded.chatProviders[0];
+  }
+
+  function updateChatProvider(keepModel = false) {
+    const provider = currentChatProvider();
+    fields.chatModels.replaceChildren();
+    for (const model of provider.models) {
+      const option = document.createElement('option');
+      option.value = model;
+      fields.chatModels.appendChild(option);
+    }
+    if (!keepModel && !provider.models.includes(fields.chatModel.value)) {
+      fields.chatModel.value = provider.models[0] || '';
+    }
+    fields.chatModel.placeholder = provider.id === 'volcengine'
+      ? '输入火山方舟推理接入点 ID（ep-...）'
+      : '选择或输入模型名称';
+    fields.chatKeyLabel.textContent = `${provider.name} API Key`;
+    fields.chatKey.placeholder = loaded.providerKeyStatus?.[provider.id]
+      ? '已保存（留空则不修改）'
+      : '请输入 API Key';
+  }
+
+  function fillTtsOptions(select, items, wanted, keep) {
+    select.replaceChildren();
+    for (const item of items) {
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.name;
+      select.appendChild(option);
+    }
+    if (keep && wanted && !items.some((item) => item.id === wanted)) {
+      const option = document.createElement('option');
+      option.value = wanted;
+      option.textContent = wanted;
+      select.appendChild(option);
+    }
+    select.value = keep && wanted ? wanted : items[0].id;
+  }
+
+  function updateTtsProvider(keepCurrent = false) {
+    const provider = fields.ttsProvider.value;
+    const options = TTS_OPTIONS[provider] || TTS_OPTIONS.minimax;
+    fillTtsOptions(fields.ttsModel, options.models, fields.ttsModel.value, keepCurrent);
+    fillTtsOptions(fields.voice, options.voices, fields.voice.value, keepCurrent);
+    $('#mmKeyWrap').hidden = provider !== 'minimax';
+    $('#qwenKeyNote').hidden = provider !== 'qwen';
+    $('#baiduKeyWrap').hidden = provider !== 'baidu';
+    $('#deepseekKeyNote').hidden = provider !== 'deepseek';
+  }
+
+  async function init() {
+    loaded = await window.settings.load();
+    fields.chatProvider.replaceChildren();
+    for (const provider of loaded.chatProviders) {
+      const option = document.createElement('option');
+      option.value = provider.id;
+      option.textContent = provider.name;
+      fields.chatProvider.appendChild(option);
+    }
+    fields.chatProvider.value = loaded.llmProvider || 'dashscope';
+    fields.chatModel.value = loaded.llmModel || 'qwen-flash';
+    updateChatProvider(true);
+
+    fields.ttsProvider.value = TTS_OPTIONS[loaded.ttsProvider] ? loaded.ttsProvider : 'minimax';
+    fields.ttsModel.value = loaded.ttsModel || '';
+    fields.voice.value = loaded.ttsVoice || '';
+    fields.mmKey.placeholder = loaded.hasMinimaxKey ? '已保存（留空则不修改）' : 'sk-...';
+    const baiduPlaceholder = loaded.hasBaiduKey ? '已保存（留空则不修改）' : '请输入密钥';
+    fields.baiduApiKey.placeholder = baiduPlaceholder;
+    fields.baiduSecretKey.placeholder = baiduPlaceholder;
+    fields.speed.value = String(loaded.ttsSpeed || 1);
+    fields.voiceOn.checked = loaded.voiceEnabled !== false;
+    fields.care.value = loaded.careLevel || 'normal';
+    fields.persona.value = loaded.persona || '';
+    $('#path').textContent = '配置文件：' + (loaded.configPath || '');
+    updateTtsProvider(true);
+
+    if (loaded.edition === 'light') {
+      // 轻量版只有 DeepSeek：去掉厂商/模型选择，只留一个 Key 输入框
+      $('#chatProvider').closest('.row').hidden = true;
+      $('#chatProvider').closest('section').querySelector('h2').textContent = 'DeepSeek';
+      $('#chatKeyLabel').textContent = 'DeepSeek API Key';
+      $('#chatKey').placeholder = 'sk-... 填入后即可语音聊天';
+      $('#ttsProvider').closest('.row').hidden = true;
+      $('#voice').closest('label').hidden = true;
+      $('#speed').closest('label').hidden = true;
+      $('#deepseekKeyNote').hidden = true;
+      $('#ttsHint').hidden = true;
+      $('#ttsProvider').closest('section').querySelector('h2').textContent = '朗读';
+      $('.hint').hidden = true;
+      $('#lightHint').hidden = false;
+      // 语音合成厂商下拉只保留 DeepSeek，避免保存到其它厂商
+      for (const option of [...fields.ttsProvider.options]) {
+        if (option.value !== 'deepseek') option.remove();
+      }
+      $('#lightHint').hidden = false;
+    }
+  }
+
+  fields.chatProvider.addEventListener('change', () => updateChatProvider());
+  fields.ttsProvider.addEventListener('change', () => updateTtsProvider());
+
+  $('#save').addEventListener('click', async () => {
+    const provider = currentChatProvider();
+    const model = fields.chatModel.value.trim();
+    if (!model) {
+      $('#status').textContent = '请填写会话模型';
+      return;
+    }
+    const patch = {
+      voiceEnabled: fields.voiceOn.checked,
+      care: { level: fields.care.value },
+      persona: fields.persona.value,
+      llm: { provider: provider.id, baseUrl: provider.baseUrl, model },
+      tts: {
+        provider: fields.ttsProvider.value,
+        model: fields.ttsModel.value,
+        voiceId: fields.voice.value,
+        speed: Number(fields.speed.value),
+      },
+    };
+    const chatKey = fields.chatKey.value.trim();
+    if (chatKey) {
+      if (provider.id === 'dashscope') patch.dashscopeKey = chatKey;
+      else if (provider.id === 'minimax') patch.minimaxKey = chatKey;
+      else patch.providerKeys = { [provider.id]: chatKey };
+    }
+    if (fields.mmKey.value.trim()) patch.minimaxKey = fields.mmKey.value.trim();
+    if (fields.baiduApiKey.value.trim()) patch.baiduApiKey = fields.baiduApiKey.value.trim();
+    if (fields.baiduSecretKey.value.trim()) patch.baiduSecretKey = fields.baiduSecretKey.value.trim();
+
+    try {
+      loaded = await window.settings.save(patch);
+      $('#status').textContent = '已保存 ✓';
+      fields.chatKey.value = '';
+      fields.mmKey.value = '';
+      fields.baiduApiKey.value = '';
+      fields.baiduSecretKey.value = '';
+      updateChatProvider(true);
+      fields.mmKey.placeholder = '已保存（留空则不修改）';
+      if (loaded.hasBaiduKey) {
+        fields.baiduApiKey.placeholder = '已保存（留空则不修改）';
+        fields.baiduSecretKey.placeholder = '已保存（留空则不修改）';
+      }
+      setTimeout(() => ($('#status').textContent = ''), 2200);
+    } catch (err) {
+      $('#status').textContent = '保存失败：' + (err?.message || err);
+    }
+  });
+
+  $('#close').addEventListener('click', () => window.settings.close());
+
+  init().catch((err) => {
+    $('#status').textContent = '加载失败：' + (err?.message || err);
+  });
+</script>
+</body>
+</html>
