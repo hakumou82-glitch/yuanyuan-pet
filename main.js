@@ -571,6 +571,14 @@ ipcMain.on('chat:reset', () => {
   }
 });
 
+// 只中止当前这轮生成，保留之前的对话上下文（点击打断用）
+ipcMain.on('chat:abort', () => {
+  if (chatAbort) {
+    chatAbort.abort();
+    chatAbort = null;
+  }
+});
+
 // 她主动说的话也记进历史，用户接一句时能连贯
 ipcMain.on('chat:note', (_e, text) => {
   const t = String(text || '').trim();

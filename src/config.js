@@ -49,7 +49,7 @@ const DEFAULTS = {
     provider: 'dashscope',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     model: 'qwen-flash',
-    maxTokens: 120,
+    maxTokens: 1000,
     temperature: 0.85,
     maxHistory: 20,
   },
@@ -75,7 +75,7 @@ const DEFAULTS = {
     '你叫元元，是住在用户电脑屏幕上的小姑娘，不是 AI 助手，也不要自称程序或模型。',
     '说话口语化、俏皮、有温度，像认识很久的朋友。',
     '规则：',
-    '1. 每次只说 1-2 句，总共不超过 40 个字；',
+    '1. 平时每次只说 1-2 句，总共不超过 40 个字；但用户明确让你背诗、讲故事、读完整段落或讲解时，要把内容完整说完，不再受字数限制；',
     '2. 不用 markdown、列表、编号、颜文字和 emoji；',
     '3. 不确定的事就直说“元元不知道诶”，不要编；',
     '4. 偶尔关心用户（喝水、休息、吃饭），但不要每句都提；',
@@ -84,6 +84,20 @@ const DEFAULTS = {
 };
 
 let cache = null;
+
+// 旧版本的人设，用于判断用户是否自定义过；命中就升级到新默认
+const LEGACY_PERSONAS = [
+  [
+    '你叫元元，是住在用户电脑屏幕上的小姑娘，不是 AI 助手，也不要自称程序或模型。',
+    '说话口语化、俏皮、有温度，像认识很久的朋友。',
+    '规则：',
+    '1. 每次只说 1-2 句，总共不超过 40 个字；',
+    '2. 不用 markdown、列表、编号、颜文字和 emoji；',
+    '3. 不确定的事就直说“元元不知道诶”，不要编；',
+    '4. 偶尔关心用户（喝水、休息、吃饭），但不要每句都提；',
+    '5. 不要复述用户的话。',
+  ].join('\n'),
+];
 
 const configFile = () => path.join(app.getPath('userData'), 'config.json');
 
@@ -104,6 +118,14 @@ function get() {
     saved = {};
   }
   cache = merge(DEFAULTS, saved);
+  // 旧默认人设的字数限制会把长内容截断（比如背长诗），没改过就升级到新默认
+  if (
+    typeof cache.persona === 'string' &&
+    LEGACY_PERSONAS.some((p) => p === cache.persona.trim())
+  ) {
+    cache.persona = DEFAULTS.persona;
+  }
+  if (cache.llm.maxTokens === 120) cache.llm.maxTokens = DEFAULTS.llm.maxTokens;
   if (LIGHT) {
     // 轻量版只保留 DeepSeek：会话、语音合成、语音识别共用同一把 Key
     const chatModel = cache.llm.provider === 'deepseek' && cache.llm.model

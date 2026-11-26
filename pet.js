@@ -248,6 +248,8 @@
   let speechQueue = [];
   let speechRunning = false;
   let ttsBuffer = ''; // 流式回复里还没送去合成的部分
+  let spokenHistory = ''; // 最近真正念出来的内容，用来识别外放回声
+  let lastSpeechEndAt = 0;
 
   function openChat() {
     if (chatOpen) return;
@@ -305,7 +307,21 @@
       }
       return;
     }
-    // 还在翻页的长回复，等翻完再收气泡
+    if (voiceOn) {
+      // 语音还在播：等念完再收气泡，文字停在最后一页，不会提前播完
+      const waitSpeechEnd = () => {
+        if (speechRunning || speechQueue.length) {
+          sayTimer = setTimeout(waitSpeechEnd, 300);
+          return;
+        }
+        chatOpen = false;
+        hideBubble();
+        updateInteractive();
+      };
+      sayTimer = setTimeout(waitSpeechEnd, 1200);
+      return;
+    }
+    // 没开语音：还在翻页的长回复，等翻完再收气泡
     const remaining = replyPages.slice(replyPageIndex).reduce((n, p) => n + pageDwell(p), 0);
     sayTimer = setTimeout(() => {
       chatOpen = false;
@@ -319,6 +335,22 @@
       .split(/(?<=[。！？!?…\n])/)
       .map((s) => s.trim())
       .filter(Boolean);
+  }
+
+  // 外放时麦克风会把元元自己的朗读又收进来；识别结果和刚说的话高度重合就当成回声丢掉
+  function normalizeText(s) {
+    return (s || '').replace(/[\s，。！？、,.!?…；;：:"“”‘’'（）()《》\-—]/g, '');
+  }
+
+  function isEchoOfReply(said) {
+    const s = normalizeText(said);
+    if (s.length < 5) return false;
+    if (Date.now() - lastSpeechEndAt > 8000) return false;
+    const recent = normalizeText(spokenHistory);
+    if (!recent) return false;
+    if (recent.includes(s)) return true;
+    const tail = recent.slice(-80);
+    return s.length >= 8 && tail.length >= 8 && s.includes(tail);
   }
 
   // 气泡两行大约能放下的字数；长回复分页，像翻气泡一样依次显示
@@ -368,29 +400,38 @@
 
   function resumeVoiceListening() {
     if (!voiceMode || asrListening || chatBusy) return;
+    if (speechRunning || speechQueue.length) return; // 还在念就别开麦
     api.asrStart();
   }
 
-  // 回复是流式到达的：凑够一句就立刻合成，不等整段说完
+  // 回复是流式到达的：凑够一句就立刻切成小块送去合成，一块对应一次朗读、一页气泡
+  function drainSpeechBuffer(final = false) {
+    const re = /[^。！？!?…\n]+[。！？!?…\n]+/g;
+    let m;
+    let consumed = 0;
+    const chunks = [];
+    while ((m = re.exec(ttsBuffer))) {
+      for (const page of paginateReply(m[0].trim())) chunks.push(page);
+      consumed = re.lastIndex;
+    }
+    if (consumed) ttsBuffer = ttsBuffer.slice(consumed);
+    if (final && ttsBuffer.trim()) {
+      for (const page of paginateReply(ttsBuffer.trim())) chunks.push(page);
+      ttsBuffer = '';
+    }
+    return chunks;
+  }
+
   function pumpSpeech(final = false) {
     if (!voiceOn) {
       ttsBuffer = '';
       return;
     }
-    const re = /[^。！？!?…\n]+[。！？!?…\n]+/g;
-    let m;
-    let consumed = 0;
-    while ((m = re.exec(ttsBuffer))) {
-      const sentence = m[0].trim();
-      if (sentence) speechQueue.push(sentence);
-      consumed = re.lastIndex;
+    const chunks = drainSpeechBuffer(final);
+    if (chunks.length) {
+      speechQueue.push(...chunks);
+      playNextSpeech();
     }
-    if (consumed) ttsBuffer = ttsBuffer.slice(consumed);
-    if (final && ttsBuffer.trim()) {
-      speechQueue.push(ttsBuffer.trim());
-      ttsBuffer = '';
-    }
-    if (speechQueue.length) playNextSpeech();
   }
 
   // Windows 自带语音：直接使用系统已安装的 SAPI 声音，不消耗 API 额度
@@ -426,13 +467,23 @@
     const line = speechQueue.shift();
     if (!line) {
       document.body.classList.remove('speaking');
+      lastSpeechEndAt = Date.now();
       if (voiceMode && !chatBusy) {
         clearTimeout(sayTimer);
-        sayTimer = setTimeout(resumeVoiceListening, 500);
+        // 多留一点静默，避免麦克风把她自己的尾音收进去
+        sayTimer = setTimeout(resumeVoiceListening, 900);
       }
       return;
     }
     speechRunning = true;
+    spokenHistory = (spokenHistory + line).slice(-600);
+    // 开语音时气泡翻页由朗读驱动：这一页读什么就显示什么
+    if (voiceOn) {
+      clearTimeout(pageTimer);
+      bubble.classList.remove('editing', 'thinking');
+      bubble.classList.add('show');
+      bubbleText.textContent = line;
+    }
     try {
       const res = await api.speak(line);
       if (!res?.ok) {
@@ -479,14 +530,41 @@
     document.body.classList.remove('speaking');
   }
 
+  // 点击打断：停掉朗读，同时中止还在生成的后半段，不然新到的文字会继续念
+  function interruptReply() {
+    chatReqId += 1;
+    api.chatAbort();
+    chatBusy = false;
+    chatStream = '';
+    ttsBuffer = '';
+    replyPages = [];
+    replyPageIndex = 0;
+    clearTimeout(pageTimer);
+    stopSpeaking();
+    bubble.classList.remove('thinking', 'editing');
+    bubble.classList.add('show');
+    bubbleText.textContent = '好，不念啦。';
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => {
+      bubble.classList.remove('show');
+      if (voiceMode) resumeVoiceListening();
+      else {
+        chatOpen = false;
+        updateInteractive();
+      }
+    }, 1300);
+  }
+
   api.onChatDelta(({ id, text }) => {
     if (!chatOpen || id !== chatReqId) return;
     chatStream += text;
     ttsBuffer += text;
     bubble.classList.remove('thinking');
     document.body.classList.remove('listening'); // 回复开始，熄灭“在听”红点
-    renderReplyPage();
-    scheduleReplyPage();
+    if (!voiceOn) {
+      renderReplyPage();
+      scheduleReplyPage();
+    }
     pumpSpeech();
   });
 
@@ -496,8 +574,10 @@
     document.body.classList.remove('listening');
     if (!chatStream && text) ttsBuffer = text;
     chatStream = text || chatStream;
-    renderReplyPage();
-    scheduleReplyPage();
+    if (!voiceOn) {
+      renderReplyPage();
+      scheduleReplyPage();
+    }
     pumpSpeech(true);
     finishReply();
   });
@@ -645,6 +725,14 @@
         if (voiceMode) resumeVoiceListening();
         else { chatOpen = false; hideBubble(); updateInteractive(); }
       }, voiceMode ? 1100 : 2600);
+      return;
+    }
+    // 听到的是自己刚朗读的内容（外放回声），不当作新问题，直接继续听
+    if (voiceMode && isEchoOfReply(said)) {
+      document.body.classList.remove('listening');
+      bubbleText.textContent = '';
+      clearTimeout(sayTimer);
+      sayTimer = setTimeout(resumeVoiceListening, 700);
       return;
     }
     // 自己的话不上气泡；保持“在听”红点，等元元开始回复再熄灭
@@ -1345,6 +1433,11 @@
     if (e.target.closest('#sizeBar')) return;
 
     if (e.target.closest('#bubble')) {
+      // 语音模式下点气泡＝打断她正在说的话
+      if (voiceMode && (speechRunning || speechQueue.length || chatBusy)) {
+        interruptReply();
+        return;
+      }
       if (!voiceMode) hideBubble();
       return;
     }
@@ -1391,6 +1484,11 @@
       // 放下之后偶尔嘟囔一句
       if (!state.sitting && Math.random() < 0.3) setTimeout(() => contextualSay('drag'), 600);
     } else {
+      // 正在念或还在生成时，点一下她就打断，不再触发普通台词
+      if (speechRunning || speechQueue.length || chatBusy) {
+        interruptReply();
+        return;
+      }
       reactTap(lastPos.x, lastPos.y);
     }
   });

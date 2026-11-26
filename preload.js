@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('pet', {
   // 对话 / 语音
   chatSend: (id, text) => ipcRenderer.send('chat:send', { id, text }),
   chatReset: () => ipcRenderer.send('chat:reset'),
+  chatAbort: () => ipcRenderer.send('chat:abort'),
   chatNote: (text) => ipcRenderer.send('chat:note', text),
   proactiveLine: () => ipcRenderer.invoke('proactive:line'),
   getIdleSeconds: () => ipcRenderer.invoke('sys:idle'),
